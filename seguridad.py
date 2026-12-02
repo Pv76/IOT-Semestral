@@ -69,7 +69,9 @@ class Seguridad:
 
     @property
     def ultimo_estado(self):
-        return self._ultimo_estado
+        if self._ultimo_estado is None:
+            return None
+        return self._ultimo_estado.copy()
 
     def evaluar(self, lecturas):
         if isinstance(lecturas, dict):
@@ -114,8 +116,7 @@ class Seguridad:
 
     def activar_emergencia(self):
         self._emergencia = 1
-        if self._ultimo_estado is not None:
-            self.evaluar(self._ultimas_lecturas)
+        self.evaluar(self._ultimas_lecturas)
         return self._emergencia
 
     def comando(self, nombre):
@@ -130,6 +131,7 @@ class Seguridad:
 
         if nombre == "VENTILACION_ON":
             self._modo = "MANUAL_ON"
+            self.evaluar(self._ultimas_lecturas)
             return True
 
         if nombre == "VENTILACION_OFF":
@@ -140,10 +142,12 @@ class Seguridad:
                 self.ultimo_motivo = "riesgo_ambiental"
                 return False
             self._modo = "MANUAL_OFF"
+            self.evaluar(self._ultimas_lecturas)
             return True
 
         if nombre == "AUTO":
             self._modo = "AUTO"
+            self.evaluar(self._ultimas_lecturas)
             return True
 
         if nombre == "RESET_EMERGENCIA":

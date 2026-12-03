@@ -70,6 +70,14 @@ def _entero(valor, defecto):
         return defecto
 
 
+def _booleano(valor, defecto=True):
+    if valor is None:
+        return defecto
+    if isinstance(valor, str):
+        return valor.strip().lower() not in ("0", "false", "no", "off", "")
+    return bool(valor)
+
+
 class BotonEmergencia:
 
     def __init__(self, pin=None, config=None, antirrebote_ms=None, flag=None):
@@ -83,8 +91,14 @@ class BotonEmergencia:
         if self._antirrebote_ms < 0:
             self._antirrebote_ms = 0
 
+        self._disparo_arranque = _booleano(
+            _cfg("BOTON_EMERGENCIA_AL_ARRANQUE", True, config), True
+        )
+
         self._flag = flag if flag is not None else _ThreadSafeFlag()
         self._ultimo = None
+        self._habilitado = True
+        self._pendiente_liberacion = False
         self._pin = pin
         self._handler = self._isr
 
@@ -96,19 +110,45 @@ class BotonEmergencia:
             trigger = getattr(Pin, "IRQ_FALLING", 2)
             self._pin.irq(trigger=trigger, handler=self._handler)
 
-
-            try:
-                if self._pin.value() == 0:
-                    self._flag.set()
-            except Exception:
-                pass
+            # Un botón ya pulsado al energizar no generará flanco descendente,
+            # así que se encola el evento. Es una decisión de seguridad
+            # (fail-safe), pero se puede desactivar si el hardware es ruidoso
+            # y provoca disparos fantasma al arrancar.
+            if self._disparo_arranque:
+                try:
+                    if self._pin.value() == 0:
+                        self._flag.set()
+                except Exception:
+                    pass
 
     def _isr(self, pin):
+        # El parámetro `pin` lo exige la firma de IRQ de MicroPython, aunque
+        # aquí no se use: la ISR solo despierta a asyncio con set() y nada más.
         self._flag.set()
 
     async def esperar(self):
         while True:
+            if not self._habilitado:
+                return False
+
+            # Una pulsación = una activación: tras aceptar una, hay que soltar
+            # el botón antes de aceptar otra. La liberación es flanco de
+            # subida y no dispara la IRQ, así que se sondea aquí (con sleep_ms,
+            # nunca en la ISR). Al sondear antes de esperar la bandera, el
+            # flanco de una pulsación nueva queda encolado y no se pierde.
+            if self._pendiente_liberacion:
+                while self.presionado():
+                    if not self._habilitado:
+                        return False
+                    await _sleep_ms(20)
+                self._pendiente_liberacion = False
+
             await self._flag.wait()
+
+            # Si la bandera llegó de una desactivación, sale en lugar de
+            # quedarse esperando para siempre.
+            if not self._habilitado:
+                return False
 
             ahora = ticks_ms()
             if (self._ultimo is not None
@@ -119,17 +159,22 @@ class BotonEmergencia:
 
             if self._pin is not None and self._pin.value() == 0:
                 self._ultimo = ticks_ms()
+                self._pendiente_liberacion = True
                 return True
 
     def presionado(self):
         return self._pin is not None and self._pin.value() == 0
 
     def desactivar(self):
+        self._habilitado = False
         if self._pin is not None:
             try:
                 self._pin.irq(handler=None)
             except Exception:
                 pass
+        # Despierta a la corrutina que esté esperando para que detecte la
+        # desactivación y salga con False.
+        self._flag.set()
 
 
 boton = BotonEmergencia()

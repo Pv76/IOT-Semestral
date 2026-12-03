@@ -42,9 +42,9 @@ async def main():
 
     async def tarea_boton():
         while True:
-            await boton.esperar()
-            print("BOTON: emergencia activada")
-            seguridad.activar_emergencia()
+            if await boton.esperar():    # False = botón desactivado
+                print("BOTON: emergencia activada")
+                seguridad.activar_emergencia()
 
     async def tarea_sensores():
         for nombre, datos, espera in ESCENARIOS:

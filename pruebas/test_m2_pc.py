@@ -531,13 +531,47 @@ class TestEmergencia(unittest.IsolatedAsyncioTestCase):
         flag.set()
         self.assertTrue(await asyncio.wait_for(tarea, timeout=0.3))
 
+        # Botón aún pulsado: una pulsación no puede activarse dos veces.
         tarea2 = asyncio.create_task(boton.esperar())
         await asyncio.sleep(0.001)
         flag.set()
         await asyncio.sleep(0.01)
         self.assertFalse(tarea2.done())
 
+        # Se libera y se vuelve a pulsar dentro de la ventana: se ignora.
+        pin.value(1)
+        await asyncio.sleep(0.03)
+        pin.value(0)
+        flag.set()
+        await asyncio.sleep(0.01)
+        self.assertFalse(tarea2.done())
+
+        # Pasada la ventana, la siguiente pulsación sí se acepta.
         await asyncio.sleep(0.06)
+        flag.set()
+        self.assertTrue(await asyncio.wait_for(tarea2, timeout=0.3))
+
+    async def test_requiere_liberar_para_reactivar(self):
+        boton, pin, flag = self.crear(1, antirrebote=10)
+        pin.value(0)
+
+        tarea = asyncio.create_task(boton.esperar())
+        await asyncio.sleep(0.001)
+        flag.set()
+        self.assertTrue(await asyncio.wait_for(tarea, timeout=0.3))
+
+        # Mantiene pulsado y generan más flancos: no debe reactivar.
+        tarea2 = asyncio.create_task(boton.esperar())
+        await asyncio.sleep(0.005)
+        flag.set()
+        flag.set()
+        await asyncio.sleep(0.04)
+        self.assertFalse(tarea2.done())
+
+        # Suelta y vuelve a pulsar pasada la ventana: sí reactiva.
+        pin.value(1)
+        await asyncio.sleep(0.03)
+        pin.value(0)
         flag.set()
         self.assertTrue(await asyncio.wait_for(tarea2, timeout=0.3))
 
@@ -551,6 +585,40 @@ class TestEmergencia(unittest.IsolatedAsyncioTestCase):
         boton, pin, flag = self.crear(1)
         boton.desactivar()
         self.assertIsNone(pin.irq_handler)
+
+    async def test_desactivar_despierta_esperar(self):
+        boton, pin, flag = self.crear(1, antirrebote=10)
+        tarea = asyncio.create_task(boton.esperar())
+        await asyncio.sleep(0.001)
+        self.assertFalse(tarea.done())
+
+        boton.desactivar()
+        resultado = await asyncio.wait_for(tarea, timeout=0.3)
+        self.assertFalse(resultado)
+
+    async def test_esperar_ya_desactivado_sale_inmediato(self):
+        boton, pin, flag = self.crear(1, antirrebote=10)
+        boton.desactivar()
+        resultado = await asyncio.wait_for(boton.esperar(), timeout=0.3)
+        self.assertFalse(resultado)
+
+    def test_disparo_arranque_configurable(self):
+        pin = PinFalso(0)
+        flag = FlagFalso()
+        BotonEmergencia(
+            pin=pin,
+            flag=flag,
+            config={"BOTON_EMERGENCIA_AL_ARRANQUE": False},
+        )
+        # Botón pulsado al arranque pero con la función deshabilitada:
+        # no se encola ningún evento.
+        self.assertEqual(flag.sets, 0)
+
+    def test_disparo_arranque_por_defecto_activo(self):
+        pin = PinFalso(0)
+        flag = FlagFalso()
+        BotonEmergencia(pin=pin, flag=flag)
+        self.assertEqual(flag.sets, 1)
 
 
 if __name__ == "__main__":

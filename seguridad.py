@@ -115,6 +115,11 @@ class Seguridad:
         else:
             nivel = NORMAL
 
+        # Un comando manual OFF no puede mantenerse si aparece riesgo:
+        # se cancela y el control vuelve a ser automático.
+        if nivel > 0 and self._modo == "MANUAL_OFF":
+            self._modo = "AUTO"
+
         estado = {
             "nivel_riesgo": nivel,
             "nombre_riesgo": NOMBRES_RIESGO[nivel],
@@ -130,9 +135,11 @@ class Seguridad:
         self.evaluar(self._ultimas_lecturas)
         return self._emergencia
 
-    def comando(self, nombre):
-        self.ultimo_motivo = ""
+    def _responder(self, aceptado, motivo=""):
+        self.ultimo_motivo = "" if aceptado else motivo
+        return (True, "ok") if aceptado else (False, motivo)
 
+    def comando(self, nombre):
         if isinstance(nombre, bytes):
             try:
                 nombre = nombre.decode()
@@ -143,41 +150,35 @@ class Seguridad:
         if nombre == "VENTILACION_ON":
             self._modo = "MANUAL_ON"
             self.evaluar(self._ultimas_lecturas)
-            return True
+            return self._responder(True)
 
         if nombre == "VENTILACION_OFF":
             if self._ultimo_estado is None:
-                self.ultimo_motivo = "sin_evaluacion_previa"
-                return False
+                return self._responder(False, "sin_evaluacion_previa")
             if self._ultimo_estado["nivel_riesgo"] > 0:
-                self.ultimo_motivo = "riesgo_ambiental"
-                return False
+                return self._responder(False, "riesgo_ambiental")
             self._modo = "MANUAL_OFF"
             self.evaluar(self._ultimas_lecturas)
-            return True
+            return self._responder(True)
 
         if nombre == "AUTO":
             self._modo = "AUTO"
             self.evaluar(self._ultimas_lecturas)
-            return True
+            return self._responder(True)
 
         if nombre == "RESET_EMERGENCIA":
             if not self._emergencia:
-                self.ultimo_motivo = "sin_emergencia"
-                return False
+                return self._responder(False, "sin_emergencia")
             if not self._lecturas_validas():
-                self.ultimo_motivo = "lecturas_invalidas"
-                return False
+                return self._responder(False, "lecturas_invalidas")
             if self._riesgo_critico_ambiental():
-                self.ultimo_motivo = "riesgo_critico"
-                return False
+                return self._responder(False, "riesgo_critico")
 
             self._emergencia = 0
             self.evaluar(self._ultimas_lecturas)
-            return True
+            return self._responder(True)
 
-        self.ultimo_motivo = "comando_desconocido"
-        return False
+        return self._responder(False, "comando_desconocido")
 
     def _lecturas_validas(self):
         for clave in ("temperatura", "humedad", "gas", "luminosidad"):

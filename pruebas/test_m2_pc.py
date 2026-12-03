@@ -200,11 +200,11 @@ class TestSeguridad(unittest.TestCase):
         seguridad = self.crear()
         self.assertEqual(seguridad.evaluar(lecturas())["ventilacion"], 0)
 
-        self.assertTrue(seguridad.comando("VENTILACION_ON"))
+        self.assertEqual(seguridad.comando("VENTILACION_ON"), (True, "ok"))
         self.assertEqual(seguridad.evaluar(lecturas())["ventilacion"], 1)
 
-        self.assertTrue(seguridad.comando("AUTO"))
-        self.assertTrue(seguridad.comando("VENTILACION_OFF"))
+        self.assertEqual(seguridad.comando("AUTO"), (True, "ok"))
+        self.assertEqual(seguridad.comando("VENTILACION_OFF"), (True, "ok"))
         self.assertEqual(seguridad.evaluar(lecturas())["ventilacion"], 0)
 
 
@@ -212,42 +212,72 @@ class TestSeguridad(unittest.TestCase):
             seguridad.evaluar(lecturas(gas=50.0))["ventilacion"], 1
         )
 
+    def test_comando_devuelve_tupla(self):
+        seguridad = self.crear()
+        self.assertEqual(seguridad.comando("AUTO"), (True, "ok"))
+        self.assertEqual(
+            seguridad.comando("APAGAR_TODO"), (False, "comando_desconocido")
+        )
+
+    def test_riesgo_cancela_manual_off(self):
+        seguridad = self.crear()
+        seguridad.evaluar(lecturas())
+        self.assertEqual(seguridad.comando("VENTILACION_OFF"), (True, "ok"))
+        self.assertEqual(seguridad.modo, "MANUAL_OFF")
+
+        # Aparece riesgo: se cancela el manual OFF y vuelve AUTO.
+        self.assertEqual(
+            seguridad.evaluar(lecturas(gas=50.0))["ventilacion"], 1
+        )
+        self.assertEqual(seguridad.modo, "AUTO")
+
+        # El riesgo desaparece: AUTO apaga la ventilación.
+        self.assertEqual(seguridad.evaluar(lecturas())["ventilacion"], 0)
+
     def test_off_sin_evaluacion_previa(self):
         seguridad = self.crear()
-        self.assertFalse(seguridad.comando("VENTILACION_OFF"))
+        self.assertEqual(
+            seguridad.comando("VENTILACION_OFF"),
+            (False, "sin_evaluacion_previa"),
+        )
         self.assertEqual(seguridad.ultimo_motivo, "sin_evaluacion_previa")
 
     def test_off_rechazado_con_riesgo(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas(gas=50.0))
-        self.assertFalse(seguridad.comando("VENTILACION_OFF"))
+        self.assertEqual(
+            seguridad.comando("VENTILACION_OFF"),
+            (False, "riesgo_ambiental"),
+        )
         self.assertEqual(seguridad.modo, "AUTO")
         self.assertEqual(seguridad.ultimo_motivo, "riesgo_ambiental")
 
     def test_off_aceptado_sin_riesgo(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas())
-        self.assertTrue(seguridad.comando("VENTILACION_OFF"))
+        self.assertEqual(seguridad.comando("VENTILACION_OFF"), (True, "ok"))
         self.assertEqual(seguridad.modo, "MANUAL_OFF")
 
     def test_comando_desconocido(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas())
-        self.assertFalse(seguridad.comando("APAGAR_TODO"))
+        self.assertEqual(
+            seguridad.comando("APAGAR_TODO"), (False, "comando_desconocido")
+        )
         self.assertEqual(seguridad.ultimo_motivo, "comando_desconocido")
 
     def test_comando_case_insensitive_y_bytes(self):
         seguridad = self.crear()
-        self.assertTrue(seguridad.comando("  ventilacion_on "))
+        self.assertEqual(seguridad.comando("  ventilacion_on "), (True, "ok"))
         self.assertEqual(seguridad.modo, "MANUAL_ON")
-        self.assertTrue(seguridad.comando(b"auto"))
+        self.assertEqual(seguridad.comando(b"auto"), (True, "ok"))
         self.assertEqual(seguridad.modo, "AUTO")
 
     def test_reset_valido(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas())
         seguridad.activar_emergencia()
-        self.assertTrue(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(seguridad.comando("RESET_EMERGENCIA"), (True, "ok"))
 
         resultado = seguridad.evaluar(lecturas())
         self.assertEqual(resultado["nivel_riesgo"], NORMAL)
@@ -256,21 +286,27 @@ class TestSeguridad(unittest.TestCase):
     def test_reset_sin_emergencia(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas())
-        self.assertFalse(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(
+            seguridad.comando("RESET_EMERGENCIA"), (False, "sin_emergencia")
+        )
         self.assertEqual(seguridad.ultimo_motivo, "sin_emergencia")
 
     def test_reset_con_lecturas_invalidas(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas(temperatura=None))
         seguridad.activar_emergencia()
-        self.assertFalse(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(
+            seguridad.comando("RESET_EMERGENCIA"), (False, "lecturas_invalidas")
+        )
         self.assertEqual(seguridad.ultimo_motivo, "lecturas_invalidas")
 
     def test_reset_con_riesgo_critico(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas(gas=80.0))
         seguridad.activar_emergencia()
-        self.assertFalse(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(
+            seguridad.comando("RESET_EMERGENCIA"), (False, "riesgo_critico")
+        )
         self.assertEqual(seguridad.ultimo_motivo, "riesgo_critico")
 
     def test_reset_conserva_modo(self):
@@ -278,14 +314,14 @@ class TestSeguridad(unittest.TestCase):
         seguridad.evaluar(lecturas())
         seguridad.comando("VENTILACION_ON")
         seguridad.activar_emergencia()
-        self.assertTrue(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(seguridad.comando("RESET_EMERGENCIA"), (True, "ok"))
         self.assertEqual(seguridad.modo, "MANUAL_ON")
 
     def test_reset_refresca_estado(self):
         seguridad = self.crear()
         seguridad.evaluar(lecturas())
         seguridad.activar_emergencia()
-        self.assertTrue(seguridad.comando("RESET_EMERGENCIA"))
+        self.assertEqual(seguridad.comando("RESET_EMERGENCIA"), (True, "ok"))
         self.assertEqual(seguridad.ultimo_estado["nivel_riesgo"], NORMAL)
 
 

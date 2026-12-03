@@ -1,3 +1,5 @@
+import math
+
 try:
     import config as _config
 except ImportError:
@@ -10,9 +12,6 @@ CRITICO = 2
 
 NOMBRES_RIESGO = ("NORMAL", "PRECAUCION", "CRITICO")
 
-_INF = float("inf")
-_INF_NEG = float("-inf")
-
 
 def _cfg(nombre, defecto, config=None):
     cfg = _config if config is None else config
@@ -24,28 +23,35 @@ def _cfg(nombre, defecto, config=None):
 
 
 def _numero(valor):
-    if valor is None:
+    if valor is None or isinstance(valor, bool):
         return None
     try:
         numero = float(valor)
     except (TypeError, ValueError):
         return None
-    if numero != numero:
-        return None
-    if numero == _INF or numero == _INF_NEG:
+    if not math.isfinite(numero):
         return None
     return numero
 
 
 def _umbral(nombre, defecto, config=None):
     valor = _numero(_cfg(nombre, defecto, config))
-    return defecto if valor is None else valor
+    # Un umbral negativo haría que la condición nunca se cumpliera.
+    return defecto if valor is None or valor < 0 else valor
+
+
+def _par_umbrales(precaucion, critico, defecto_precaucion, defecto_critico):
+    """Valida el orden de un par de umbrales (el signo ya lo filtra _umbral).
+    Con precaucion >= critico la comprobación de precaución quedaría
+    silenciada: se vuelve a los valores de diseño."""
+    if precaucion >= critico:
+        return defecto_precaucion, defecto_critico
+    return precaucion, critico
 
 
 class Seguridad:
 
     def __init__(self, config=None):
-        self._config = config
         self._modo = "AUTO"
         self._emergencia = 0
         self._ultimas_lecturas = {}
@@ -58,6 +64,11 @@ class Seguridad:
         self._temp_critica = _umbral("UMBRAL_TEMP_CRITICA", 45, config)
         self._humedad_precaucion = _umbral("UMBRAL_HUMEDAD_PRECAUCION", 85, config)
         self._luz_precaucion = _umbral("UMBRAL_LUZ_PRECAUCION", 25, config)
+
+        self._gas_precaucion, self._gas_critico = _par_umbrales(
+            self._gas_precaucion, self._gas_critico, 40, 70)
+        self._temp_precaucion, self._temp_critica = _par_umbrales(
+            self._temp_precaucion, self._temp_critica, 35, 45)
 
     @property
     def modo(self):
@@ -89,7 +100,6 @@ class Seguridad:
             "luminosidad": luminosidad,
         }
 
-
         if (self._emergencia or temperatura is None or humedad is None
                 or gas is None or luminosidad is None):
             nivel = CRITICO
@@ -107,6 +117,7 @@ class Seguridad:
 
         estado = {
             "nivel_riesgo": nivel,
+            "nombre_riesgo": NOMBRES_RIESGO[nivel],
             "ventilacion": int(nivel > 0 or self._modo == "MANUAL_ON"),
             "alarma": int(nivel == CRITICO),
             "emergencia": int(self._emergencia),
@@ -125,7 +136,7 @@ class Seguridad:
         if isinstance(nombre, bytes):
             try:
                 nombre = nombre.decode()
-            except Exception:
+            except UnicodeDecodeError:
                 pass
         nombre = str(nombre).strip().upper()
 
@@ -162,8 +173,6 @@ class Seguridad:
                 return False
 
             self._emergencia = 0
-
-
             self.evaluar(self._ultimas_lecturas)
             return True
 
@@ -177,8 +186,12 @@ class Seguridad:
         return True
 
     def _riesgo_critico_ambiental(self):
-        return (self._ultimas_lecturas["gas"] >= self._gas_critico
-                or self._ultimas_lecturas["temperatura"] >= self._temp_critica)
+        # Con datos ausentes no se puede descartar el riesgo: se asume crítico.
+        gas = self._ultimas_lecturas.get("gas")
+        temperatura = self._ultimas_lecturas.get("temperatura")
+        if gas is None or temperatura is None:
+            return True
+        return gas >= self._gas_critico or temperatura >= self._temp_critica
 
 
 seguridad = Seguridad()

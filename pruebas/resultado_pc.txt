@@ -1,0 +1,51 @@
+test_apagar (__main__.TestActuadores.test_apagar) ... ok
+test_critico_rojo_y_buzzer (__main__.TestActuadores.test_critico_rojo_y_buzzer) ... ok
+test_defensa_ventilacion_con_riesgo (__main__.TestActuadores.test_defensa_ventilacion_con_riesgo) ... ok
+test_fail_safe_estado_invalido (__main__.TestActuadores.test_fail_safe_estado_invalido) ... ok
+test_frecuencia_buzzer (__main__.TestActuadores.test_frecuencia_buzzer) ... ok
+test_idempotencia (__main__.TestActuadores.test_idempotencia) ... ok
+test_normal_verde (__main__.TestActuadores.test_normal_verde) ... ok
+test_precaucion_amarillo (__main__.TestActuadores.test_precaucion_amarillo) ... ok
+test_rele_activo_bajo (__main__.TestActuadores.test_rele_activo_bajo) ... ok
+test_cache_solo_reescribe_lo_cambiado (__main__.TestDisplay.test_cache_solo_reescribe_lo_cambiado) ... ok
+test_cambio_de_riesgo (__main__.TestDisplay.test_cambio_de_riesgo) ... ok
+test_fallo_i2c_no_lanza (__main__.TestDisplay.test_fallo_i2c_no_lanza) ... ok
+test_formato_none (__main__.TestDisplay.test_formato_none) ... ok
+test_formato_normal (__main__.TestDisplay.test_formato_normal) ... ok
+test_formato_precaucion (__main__.TestDisplay.test_formato_precaucion) ... ok
+test_limpiar (__main__.TestDisplay.test_limpiar) ... ok
+test_reiniciar_con_driver_inyectado (__main__.TestDisplay.test_reiniciar_con_driver_inyectado) ... ok
+test_sin_driver_no_lanza (__main__.TestDisplay.test_sin_driver_no_lanza) ... ok
+test_truncado_a_columnas (__main__.TestDisplay.test_truncado_a_columnas) ... ok
+test_boton_presionado_al_arrancar (__main__.TestEmergencia.test_boton_presionado_al_arrancar) ... ok
+test_desactivar (__main__.TestEmergencia.test_desactivar) ... ok
+test_ignora_repeticion_inmediata (__main__.TestEmergencia.test_ignora_repeticion_inmediata) ... ok
+test_isr_solo_setea_flag (__main__.TestEmergencia.test_isr_solo_setea_flag) ... ok
+test_presionado (__main__.TestEmergencia.test_presionado) ... ok
+test_pulsacion_valida (__main__.TestEmergencia.test_pulsacion_valida) ... ok
+test_rebote_no_valida (__main__.TestEmergencia.test_rebote_no_valida) ... ok
+test_comando_case_insensitive_y_bytes (__main__.TestSeguridad.test_comando_case_insensitive_y_bytes) ... ok
+test_comando_desconocido (__main__.TestSeguridad.test_comando_desconocido) ... ok
+test_emergencia_enclavada (__main__.TestSeguridad.test_emergencia_enclavada) ... ok
+test_evaluar_sin_diccionario (__main__.TestSeguridad.test_evaluar_sin_diccionario) ... ok
+test_formula_ventilacion (__main__.TestSeguridad.test_formula_ventilacion) ... ok
+test_limites_criticos (__main__.TestSeguridad.test_limites_criticos) ... ok
+test_limites_normales (__main__.TestSeguridad.test_limites_normales) ... ok
+test_limites_precaucion (__main__.TestSeguridad.test_limites_precaucion) ... ok
+test_none_en_cualquier_sensor (__main__.TestSeguridad.test_none_en_cualquier_sensor) ... ok
+test_normal (__main__.TestSeguridad.test_normal) ... ok
+test_off_aceptado_sin_riesgo (__main__.TestSeguridad.test_off_aceptado_sin_riesgo) ... ok
+test_off_rechazado_con_riesgo (__main__.TestSeguridad.test_off_rechazado_con_riesgo) ... ok
+test_off_sin_evaluacion_previa (__main__.TestSeguridad.test_off_sin_evaluacion_previa) ... ok
+test_reset_con_lecturas_invalidas (__main__.TestSeguridad.test_reset_con_lecturas_invalidas) ... ok
+test_reset_con_riesgo_critico (__main__.TestSeguridad.test_reset_con_riesgo_critico) ... ok
+test_reset_conserva_modo (__main__.TestSeguridad.test_reset_conserva_modo) ... ok
+test_reset_refresca_estado (__main__.TestSeguridad.test_reset_refresca_estado) ... ok
+test_reset_sin_emergencia (__main__.TestSeguridad.test_reset_sin_emergencia) ... ok
+test_reset_valido (__main__.TestSeguridad.test_reset_valido) ... ok
+test_valores_no_numericos_nan_e_infinitos (__main__.TestSeguridad.test_valores_no_numericos_nan_e_infinitos) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 0.371s
+
+OK

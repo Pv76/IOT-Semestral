@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "author": "Tiara Rodriguez - M1",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-pi-pico-w", "id": "pico", "top": 25.55, "left": -25.25, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 9.9,
+      "left": 282.6,
+      "attrs": { "temperature": "-0.4", "humidity": "60" }
+    },
+    { "type": "wokwi-gas-sensor", "id": "gas1", "top": -93.3, "left": -31.4, "attrs": {} },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -153.9,
+      "left": 119.3,
+      "rotate": 90,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 157.55,
+      "left": -124.8,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 176.75,
+      "left": -124.8,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 167.15,
+      "left": -124.8,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb1",
+      "top": 100,
+      "left": -171.7,
+      "attrs": { "common": "cathode" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 108,
+      "left": -247.8,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": -19.8,
+      "left": -252.8,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd2004",
+      "id": "lcd2",
+      "top": -329.6,
+      "left": -196,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 236.6,
+      "left": 134.4,
+      "attrs": { "color": "red", "xray": "1" }
+    },
+    { "type": "wokwi-microsd-card", "id": "sd1", "top": 29.03, "left": -393.53, "attrs": {} },
+    { "type": "wokwi-slide-switch", "id": "sw1", "top": 138.8, "left": 147.1, "attrs": {} }
+  ],
+  "connections": [
+    [ "dht1:VCC", "pico:3V3", "red", [ "h-71", "v-86.1" ] ],
+    [ "dht1:SDA", "pico:GP15", "green", [ "v96", "h-326.3" ] ],
+    [ "dht1:GND", "pico:GND.4", "black", [ "v67.2", "h-345.6" ] ],
+    [ "pico:GP26", "gas1:AOUT", "green", [ "h86.71", "v-153.6" ] ],
+    [ "pico:GND.8", "gas1:GND", "black", [ "h77.11", "v-67.2" ] ],
+    [ "pico:VBUS", "gas1:VCC", "red", [ "h67.51", "v-38.4" ] ],
+    [ "pico:GP27", "ldr1:AO", "green", [ "h0" ] ],
+    [ "pico:GND.7", "ldr1:GND", "black", [ "h0" ] ],
+    [ "ldr1:VCC", "pico:3V3", "red", [ "v0" ] ],
+    [ "rgb1:R", "r1:1", "green", [ "v0" ] ],
+    [ "pico:GP10", "r1:2", "green", [ "h0" ] ],
+    [ "rgb1:G", "r3:1", "green", [ "v0" ] ],
+    [ "rgb1:B", "r2:1", "green", [ "v0" ] ],
+    [ "pico:GP11", "r3:2", "green", [ "h0" ] ],
+    [ "pico:GP12", "r2:2", "green", [ "h0" ] ],
+    [ "pico:GND.3", "rgb1:COM", "black", [ "h0" ] ],
+    [ "bz1:1", "pico:GND.4", "black", [ "v0" ] ],
+    [ "bz1:2", "pico:GP13", "green", [ "v0" ] ],
+    [ "pico:VBUS", "relay1:VCC", "red", [ "v28.8", "h-182.09" ] ],
+    [ "pico:GP14", "relay1:IN", "green", [ "h-48", "v-143.96" ] ],
+    [ "pico:GND.1", "relay1:GND", "black", [ "h-28.8", "v-28.8" ] ],
+    [ "pico:GP0", "lcd2:SDA", "green", [ "h-19.2", "v-172.8", "h-182.4", "v-144.2" ] ],
+    [ "pico:GP1", "lcd2:SCL", "green", [ "h-38.4", "v-172.8", "h-182.4", "v-144" ] ],
+    [ "pico:VBUS", "lcd2:VCC", "red", [ "h-18.89", "v-67.2", "h-297.6", "v-115.2" ] ],
+    [ "pico:GND.2", "lcd2:GND", "black", [ "h-67.2", "v-211.2", "h-211.2", "v-192" ] ],
+    [ "pico:GP16", "btn1:1.l", "green", [ "v0" ] ],
+    [ "pico:GND.6", "btn1:2.l", "black", [ "h67.51", "v115.2" ] ],
+    [ "pico:GP5", "sd1:CS", "gold", [ "h0" ] ],
+    [ "pico:GP6", "sd1:SCK", "blue", [ "h-115.2", "v-48", "h-182.4" ] ],
+    [ "pico:GND.2", "sd1:GND", "black", [ "h-163.2", "v-38.4" ] ],
+    [ "pico:3V3", "sd1:VCC", "red", [ "h0" ] ],
+    [ "pico:GP7", "sd1:DI", "orange", [ "h-96", "v-38.4" ] ],
+    [ "pico:GP4", "sd1:DO", "green", [ "h-38.4", "v-28.8" ] ],
+    [ "pico:GP17", "sw1:2", "green", [ "h115.51", "v0.04" ] ],
+    [ "pico:GND.5", "sw1:1", "black", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

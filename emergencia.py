@@ -78,7 +78,7 @@ def _booleano(valor, defecto=True):
     return bool(valor)
 
 
-class BotonEmergencia:
+class Emergencia:
 
     def __init__(self, pin=None, config=None, antirrebote_ms=None, flag=None):
         self._config = config
@@ -177,4 +177,8 @@ class BotonEmergencia:
         self._flag.set()
 
 
-boton = BotonEmergencia()
+# Alias retrocompatible: el código existente que importa BotonEmergencia
+# sigue funcionando, y `Emergencia().esperar()` cumple la interfaz pública.
+BotonEmergencia = Emergencia
+
+boton = Emergencia()
